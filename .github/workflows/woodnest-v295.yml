@@ -1,0 +1,47 @@
+name: Build WoodNest v2.9.5
+
+on:
+  push:
+    branches: [woodnest-v2.9.5]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore Rhino 7.0 compile reference
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'rhino-sdk'
+          $zip = Join-Path $env:RUNNER_TEMP 'rhino-sdk.zip'
+          Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/rhinocommon/7.0.20314.3001/rhinocommon.7.0.20314.3001.nupkg' -OutFile $zip
+          Expand-Archive -LiteralPath $zip -DestinationPath $sdk
+          echo "WOODNEST_RHINO_REF=$sdk/lib/net45/RhinoCommon.dll" >> $env:GITHUB_ENV
+      - name: Compile and package
+        shell: pwsh
+        run: |
+          $out = Join-Path $PWD 'dist/WoodNest-v2.9.5'
+          ./WoodNest/build.ps1 -RhinoCommonPath $env:WOODNEST_RHINO_REF -OutputDirectory $out
+          ./WoodNest/build-toolbar.ps1 -OutputDirectory $out
+          Copy-Item -LiteralPath '安装与使用说明.txt','更新说明.txt' -Destination $out
+          if ([Reflection.AssemblyName]::GetAssemblyName("$out/WoodNest.rhp").Version.ToString() -ne '2.9.5.0') { throw 'Unexpected plugin version' }
+          $rui = [xml](Get-Content "$out/WoodNest.rui" -Raw -Encoding UTF8)
+          if ($rui.RhinoUI.tool_bars.tool_bar.tool_bar_item.Count -ne 4) { throw 'Expected four toolbar buttons' }
+          $files = Get-ChildItem -LiteralPath $out -File -Recurse | Sort-Object FullName
+          $files | ForEach-Object {
+            $file = $_
+            "$( (Get-FileHash -LiteralPath $file.FullName).Hash )  $( $file.FullName.Substring($out.Length + 1).Replace('\','/') )"
+          } | Set-Content -LiteralPath "$out/SHA256.txt" -Encoding utf8
+          Compress-Archive -LiteralPath $out -DestinationPath 'dist/WoodNest-v2.9.5.zip'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WoodNest-v2.9.5-Windows
+          path: dist/WoodNest-v2.9.5.zip
+          if-no-files-found: error
+

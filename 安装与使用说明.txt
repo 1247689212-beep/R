@@ -1,0 +1,11 @@
+WoodNest v2.9.5 使用说明
+
+Windows x64。保存工程并关闭 Rhino 后，解压到固定目录。将 WoodNest.rhp、WoodNest.Worker.exe、WoodNest.OpenNest.dll 与 WoodNest.rui 放在一起。首次安装把 WoodNest.rhp 拖入 Rhino，未出现工具栏时打开 WoodNest.rui。
+
+四个独立图标依次使用
+1. 平铺 WoodNestFlatten。选择板件，保留随件绿色压痕和源实体。
+2. 木板套料 WoodNest。默认 450 × 300 mm 板，安全边距 6 mm，零件间隙 1.5–2.0 mm。套料直接输出世界 XY 加工图。外轮廓为黑色，内孔为红色，压痕为绿色。
+3. 倒角 WoodFilletR13。选择二维加工轮廓、回车确认。可在选择时设置 4 mm 的 R0.80 规格。倒角的失败和待确认详情可在命令行运行 WoodFilletReport。
+4. 打节点 WoodDieNode。选择材料和外轮廓后回车预览，再回车写入。木板默认桥宽 0.35 mm，密度板默认 0.40 mm。无安全落点的零件保留原线，查看命令行原因。已有断口的零件若需调整，请先恢复未打节点的轮廓。
+
+导出时使用世界顶视图工作平面和 Rhino 原生 Export，选取实际刀线、孔和压痕，使用 WoodNestLaser2004 方案。用目标设备验收导入尺寸和切割工艺。
